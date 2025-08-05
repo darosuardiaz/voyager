@@ -183,22 +183,22 @@ async def go_back(state: AgentState) -> str:
     return f"Navigated back a page to {page.url}."
 
 
-async def to_google(state: AgentState) -> str:
-    """Navigate to Google search.
+# async def to_google(state: AgentState) -> str:
+#     """Navigate to Google search.
     
-    Args:
-        state: Current agent state
+#     Args:
+#         state: Current agent state
         
-    Returns:
-        Observation string
-    """
-    page = state["page"]
-    await page.goto("https://www.google.com/")
-    await asyncio.sleep(1)  # Wait for page to load
+#     Returns:
+#         Observation string
+#     """
+#     page = state["page"]
+#     await page.goto("https://www.google.com/")
+#     await asyncio.sleep(1)  # Wait for page to load
     
-    logger.info("Navigated to Google")
+#     logger.info("Navigated to Google")
     
-    return "Navigated to google.com."
+#     return "Navigated to google.com."
 
 
 # Tool registry
@@ -208,5 +208,5 @@ TOOLS: Dict[str, Callable] = {
     "Scroll": scroll,
     "Wait": wait,
     "GoBack": go_back,
-    "Google": to_google,
+    # "Google": to_google,
 }

@@ -23,8 +23,8 @@ load_dotenv()
 
 async def run_single_task(
     task: str,
-    starting_url: str = "https://www.google.com",
-    headless: bool = True,
+    starting_url: str = "https://www.bing.com",
+    headless: bool = False,
     save_results: bool = True,
     output_dir: str = "results",
 ):
@@ -44,9 +44,11 @@ async def run_single_task(
     # Create agent
     logger.info("Initializing WebVoyager agent...")
     agent = WebVoyagerAgent(
-        headless=headless,
+        headless=False,
         temperature=0.7,
     )
+
+    # print(agent.get_graph().draw_ascii())
     
     # Run task
     logger.info(f"Running task: {task}")
@@ -56,7 +58,7 @@ async def run_single_task(
     result = await agent.run(
         task=task,
         starting_url=starting_url,
-        max_steps=50,
+        max_steps=10,
     )
     end_time = datetime.now()
     
@@ -117,7 +119,7 @@ def main():
     parser.add_argument(
         "--url",
         type=str,
-        default="https://www.google.com",
+        default="https://www.bing.com",
         help="Starting URL (default: Google)"
     )
     parser.add_argument(

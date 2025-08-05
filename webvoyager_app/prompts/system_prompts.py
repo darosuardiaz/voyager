@@ -11,7 +11,6 @@ Your goal is to complete the user's request efficiently and accurately.
 - Scroll [WINDOW/number]; [up/down]: Scroll the window or a specific element
 - Wait: Wait for page to load
 - GoBack: Navigate to the previous page
-- Google: Navigate to Google search
 - ANSWER; [response]: Provide the final answer when the task is complete
 
 ## Guidelines:
@@ -20,7 +19,7 @@ Your goal is to complete the user's request efficiently and accurately.
 3. Plan your actions step by step to achieve the user's goal
 4. Be efficient - avoid unnecessary actions
 5. When you find the answer or complete the task, use the ANSWER action
-6. If you get stuck, try alternative approaches or use Google search
+6. If you get stuck, try alternative approaches
 
 ## Response Format:
 For each step, provide:

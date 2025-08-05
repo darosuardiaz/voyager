@@ -26,7 +26,7 @@ class WebVoyagerAgent:
         model_name: str = "gpt-4.1-nano-2025-04-14",
         max_tokens: int = 4096,
         temperature: float = 0.7,
-        headless: bool = True,
+        headless: bool = False,
         window_width: int = 1024,
         window_height: int = 768,
     ):
@@ -292,7 +292,7 @@ class WebVoyagerAgent:
     async def run(
         self,
         task: str,
-        starting_url: str = "https://www.google.com",
+        starting_url: str = "https://www.bing.com",
         max_steps: int = 50,
     ) -> Dict[str, Any]:
         """Run the agent on a task.
