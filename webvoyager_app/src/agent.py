@@ -6,7 +6,7 @@ from typing import Dict, Any, List
 from pathlib import Path
 
 from langchain_core.messages import SystemMessage, HumanMessage
-from langchain_core.output_parsers import StrOutputParser
+from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.runnables import RunnablePassthrough, RunnableLambda, chain as chain_decorator
 from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
@@ -56,8 +56,8 @@ class WebVoyagerAgent:
         self.llm = ChatOpenAI(
             model=model_name,
             max_tokens=max_tokens,
-            temperature=temperature
-        )
+            temperature=temperature,
+        ).with_structured_output(Prediction)
         
         # Build the agent graph
         self.graph = self._build_graph()
@@ -88,7 +88,7 @@ class WebVoyagerAgent:
         screenshot = await page.screenshot()
         
         # Clean up marks
-        await page.evaluate("unmarkPage()")
+        # await page.evaluate("unmarkPage()")
         
         return {
             "img": base64.b64encode(screenshot).decode(),
@@ -126,52 +126,6 @@ class WebVoyagerAgent:
             
         bbox_descriptions = "\nValid Bounding Boxes:\n" + "\n".join(labels)
         return {**state, "bbox_descriptions": bbox_descriptions}
-        
-    def parse_action(self, text: str) -> Prediction:
-        """Parse LLM output to extract action and arguments.
-        
-        Args:
-            text: LLM output text
-            
-        Returns:
-            Prediction with action and args
-        """
-        action_prefix = "Action: "
-        lines = text.strip().split("\n")
-        
-        # Find the action line
-        action_line = None
-        for line in reversed(lines):
-            if line.startswith(action_prefix):
-                action_line = line
-                break
-                
-        if not action_line:
-            return {"action": "retry", "args": [f"Could not parse LLM Output: {text}"]}
-            
-        action_str = action_line[len(action_prefix):]
-        
-        # Handle ANSWER action specially
-        if action_str.startswith("ANSWER"):
-            parts = action_str.split(";", 1)
-            if len(parts) > 1:
-                return {"action": "ANSWER", "args": [parts[1].strip()]}
-            return {"action": "ANSWER", "args": ["No answer provided"]}
-            
-        # Parse other actions
-        split_output = action_str.split(" ", 1)
-        if len(split_output) == 1:
-            action, action_input = split_output[0], None
-        else:
-            action, action_input = split_output
-            
-        action = action.strip()
-        if action_input is not None:
-            action_input = [
-                inp.strip().strip("[]") for inp in action_input.strip().split(";")
-            ]
-            
-        return {"action": action, "args": action_input}
         
     def create_prompt(self, state: AgentState) -> List[SystemMessage]:
         """Create prompt messages for the LLM.
@@ -239,7 +193,7 @@ class WebVoyagerAgent:
         Returns:
             Name of the next node to execute
         """
-        action = state["prediction"]["action"]
+        action = state["prediction"].action
         
         if action == "ANSWER":
             return END
@@ -264,8 +218,6 @@ class WebVoyagerAgent:
                 prediction=RunnableLambda(self.format_descriptions)
                 | RunnableLambda(self.create_prompt)
                 | self.llm
-                | StrOutputParser()
-                | RunnableLambda(self.parse_action)
             )
         )
         
@@ -283,7 +235,7 @@ class WebVoyagerAgent:
                 RunnableLambda(tool) | (lambda obs: {"observation": obs})
             )
             graph_builder.add_edge(node_name, "update_scratchpad")
-            
+
         # Add conditional routing
         graph_builder.add_conditional_edges("agent", self.select_tool)
         
@@ -328,6 +280,7 @@ class WebVoyagerAgent:
             screenshots = []
             final_answer = None
             
+            event_stream = None
             try:
                 event_stream = self.graph.astream(
                     initial_state,
@@ -336,9 +289,9 @@ class WebVoyagerAgent:
                 
                 async for event in event_stream:
                     if "agent" in event:
-                        pred = event["agent"].get("prediction", {})
-                        action = pred.get("action")
-                        args = pred.get("args")
+                        pred = event["agent"].get("prediction")
+                        action = pred.action if pred else None
+                        args = pred.args if pred else None
                         
                         # Record step
                         step_info = f"{action}: {args}"
@@ -352,8 +305,7 @@ class WebVoyagerAgent:
                         
                         # Check for answer
                         if action == "ANSWER":
-                            final_answer = args[0] if args else None
-                            break
+                            final_answer = pred.answer if pred else None
                             
                 result = {
                     "success": final_answer is not None,
@@ -373,8 +325,12 @@ class WebVoyagerAgent:
                     "error": str(e),
                     "num_steps": len(steps),
                 }
-                
             finally:
+                if event_stream:
+                    try:
+                        await event_stream.aclose()
+                    except Exception as e:
+                        logger.error(f"Error closing event stream: {e}")
                 await browser.close()
                 
         return result

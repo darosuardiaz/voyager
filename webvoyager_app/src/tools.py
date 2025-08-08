@@ -17,16 +17,15 @@ async def click(state: AgentState) -> str:
         Observation string describing the action result
     """
     page = state["page"]
-    click_args = state["prediction"]["args"]
+    element_id = state["prediction"].element
     
-    if click_args is None or len(click_args) != 1:
-        return f"Failed to click bounding box labeled as number {click_args}"
+    if element_id is None:
+        return f"Failed to click bounding box {element_id}"
     
-    bbox_id = click_args[0]
     try:
-        bbox_id = int(bbox_id)
-    except ValueError:
-        return f"Error: Invalid bbox id: {bbox_id}"
+        bbox_id = int(element_id)
+    except (ValueError, TypeError):
+        return f"Error: Invalid bbox id: {element_id}"
     
     try:
         bbox = state["bboxes"][bbox_id]
@@ -53,16 +52,17 @@ async def type_text(state: AgentState) -> str:
         Observation string
     """
     page = state["page"]
-    type_args = state["prediction"]["args"]
+    element_id = state["prediction"].element
+    type_args = state["prediction"].args
     
-    if type_args is None or len(type_args) != 2:
+    if type_args is None or len(type_args) != 1:
         return f"Failed to type in element from bounding box labeled as number {type_args}"
     
-    bbox_id = type_args[0]
+    bbox_id = element_id
     try:
-        bbox_id = int(bbox_id)
-    except ValueError:
-        return f"Error: Invalid bbox id: {bbox_id}"
+        bbox_id = int(element_id)
+    except (ValueError, TypeError):
+        return f"Error: Invalid bbox id: {element_id}"
         
     try:
         bbox = state["bboxes"][bbox_id]
@@ -70,7 +70,7 @@ async def type_text(state: AgentState) -> str:
         return f"Error: No bbox for id: {bbox_id}"
     
     x, y = bbox["x"], bbox["y"]
-    text_content = type_args[1]
+    text_content = type_args[0]
     
     # Click to focus
     await page.mouse.click(x, y)
@@ -107,7 +107,7 @@ async def scroll(state: AgentState) -> str:
         Observation string
     """
     page = state["page"]
-    scroll_args = state["prediction"]["args"]
+    scroll_args = state["prediction"].args
     
     if scroll_args is None or len(scroll_args) != 2:
         return "Failed to scroll due to incorrect arguments."
@@ -151,7 +151,7 @@ async def wait(state: AgentState) -> str:
         Observation string
     """
     sleep_time = 3  # Default wait time
-    wait_args = state["prediction"].get("args")
+    wait_args = state["prediction"].args
     
     if wait_args and len(wait_args) > 0:
         try:

@@ -11,7 +11,7 @@ Your goal is to complete the user's request efficiently and accurately.
 - Scroll [WINDOW/number]; [up/down]: Scroll the window or a specific element
 - Wait: Wait for page to load
 - GoBack: Navigate to the previous page
-- ANSWER; [response]: Provide the final answer when the task is complete
+- ANSWER; [text]: Provide the final answer when the task is complete
 
 ## Guidelines:
 1. Analyze the screenshot carefully to understand the current page state
@@ -24,7 +24,11 @@ Your goal is to complete the user's request efficiently and accurately.
 ## Response Format:
 For each step, provide:
 Thought: [Your reasoning about what to do next]
-Action: [The specific action to take]
+Action: [Specific action to take, e.g. Click, Type, Scroll, Wait, GoBack]
+Element: [Element to interact with, if applicable, e.g. 1, 2, 3, etc.]
+Args: [Arguments for the action, if applicable]
+ANSWER; [text]: Provide the final answer when the task is complete
+
 
 Remember to observe the results of each action before proceeding to the next step."""
 
